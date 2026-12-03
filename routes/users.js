@@ -53,13 +53,11 @@ router.post(
         password: await bcrypt.hash(password, 10),
       });
 
-      let token = await jwt.sign({ foo: "bar" }, "1234");
-
       await user.save();
       return res.status(201).json({
         status: 201,
         message: "Created Successfully!",
-        data: { user, token },
+        data: user,
       });
     } catch (error) {
       console.log(error);
@@ -82,6 +80,7 @@ router.put("/:id", async function (req, res, next) {
       { name, age },
       { new: true },
     );
+
     if (!user) {
       return res.status(400).json({
         status: 400,
@@ -113,6 +112,7 @@ router.put("/:id/approve", async function (req, res, next) {
       { role: "merchant", status: "Approved" },
       { new: true },
     );
+
     if (!user) {
       return res.status(400).json({
         status: 400,
@@ -140,6 +140,7 @@ router.delete("/:id", async function (req, res, next) {
   try {
     let { id } = req.params;
     let user = await userSchema.findByIdAndDelete(id);
+
     if (!user) {
       return res.status(400).json({
         status: 400,

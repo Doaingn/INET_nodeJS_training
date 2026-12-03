@@ -26,6 +26,7 @@ router.get("/:id", async function (req, res, next) {
   try {
     const { id } = req.params;
     let product = await productSchema.findById(id);
+
     if (!product) {
       return res.status(400).json({
         status: 400,
@@ -86,6 +87,7 @@ router.put("/:id", async function (req, res, next) {
       { name, stock },
       { new: true },
     );
+
     if (!product) {
       return res.status(400).json({
         status: 400,
@@ -113,6 +115,7 @@ router.delete("/:id", async function (req, res, next) {
   try {
     let { id } = req.params;
     let product = await productSchema.findByIdAndDelete(id);
+
     if (!product) {
       return res.status(400).json({
         status: 400,
