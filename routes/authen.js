@@ -15,7 +15,7 @@ router.post("/register", async function (req, res, next) {
       return res.status(400).json({
         status: 400,
         message: "Username already exist!",
-        data: null,
+        data: [],
       });
     }
 
@@ -36,7 +36,7 @@ router.post("/register", async function (req, res, next) {
     return res.status(500).json({
       status: 500,
       message: error.message,
-      data: null,
+      data: [],
     });
   }
 });
@@ -50,7 +50,7 @@ router.post("/login", async function (req, res, next) {
       return res.status(400).json({
         status: 400,
         message: "Username does not exist please Sign Up",
-        data: null,
+        data: [],
       });
     }
 
@@ -59,7 +59,17 @@ router.post("/login", async function (req, res, next) {
       return res.status(401).json({
         status: 401,
         message: "Invalid password",
-        data: null,
+        data: [],
+      });
+    }
+
+    const userApprove = user.Approve;
+
+    if (userApprove !== true) {
+      return res.status(401).json({
+        status: 401,
+        message: "ํYou have not been approved yet!",
+        data: [],
       });
     }
 
@@ -68,7 +78,7 @@ router.post("/login", async function (req, res, next) {
         id: user._id,
         username: user.username,
         role: user.role,
-        status: user.status,
+        Approve: user.Approve,
       },
       process.env.JWT_SECRET || "1234",
       { expiresIn: "1d" },
@@ -84,7 +94,7 @@ router.post("/login", async function (req, res, next) {
     return res.status(500).json({
       status: 500,
       message: error.message,
-      data: null,
+      data: [],
     });
   }
 });

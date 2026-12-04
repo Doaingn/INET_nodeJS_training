@@ -1,13 +1,13 @@
 const jwt = require("jsonwebtoken");
 
-module.exports = (req, res, next) => {
+const verifyToken = (req, res, next) => {
   try {
     const authHeader = req.headers.authorization;
     if (!authHeader) {
       return res.status(401).json({
         status: 401,
-        message: "Invalid Token",
-        data: null,
+        message: "You don't have a permission",
+        data: [],
       });
     }
 
@@ -16,22 +16,30 @@ module.exports = (req, res, next) => {
       : authHeader;
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET || "1234");
-
-    if (decoded.status !== "Approved" && decoded.status !== "Approve") {
-      return res.status(401).json({
-        status: 401,
-        message: "Access denied: Account is not approved",
-        data: null,
-      });
-    }
-
     req.auth = decoded;
     next();
   } catch (error) {
     return res.status(401).json({
       status: 401,
-      message: "Invalid or expired token",
-      data: null,
+      message: "You don't have a permission",
+      data: [],
     });
   }
 };
+
+const requireApproved = (req, res, next) => {
+  verifyToken(req, res, () => {
+    if (req.auth.Approve !== true) {
+      return res.status(401).json({
+        status: 401,
+        message: "You don't have a permission",
+        data: [],
+      });
+    }
+    next();
+  });
+};
+
+module.exports = requireApproved;
+module.exports.verifyToken = verifyToken;
+module.exports.requireApproved = requireApproved;

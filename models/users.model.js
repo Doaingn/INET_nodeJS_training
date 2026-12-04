@@ -5,12 +5,11 @@ const userSchema = new Schema(
   {
     username: { type: String, unique: true },
     password: { type: String },
-    merchantname: { type: String, default: "customer", unique: true },
+    merchantname: { type: String, default: null },
     role: { type: String, enum: ["merchant", "user"], default: "user" },
-    status: {
-      type: String,
-      enum: ["Approved", "Wait for Approve"],
-      default: "Wait for Approve",
+    Approve: {
+      type: Boolean,
+      default: false,
     },
   },
   {
@@ -19,15 +18,15 @@ const userSchema = new Schema(
 );
 
 userSchema.pre("save", function () {
-  if (this.status === "Approved") {
+  if (this.Approve === true) {
     this.role = "merchant";
   }
 });
 
 userSchema.pre("findOneAndUpdate", function () {
   const update = this.getUpdate();
-  const status = update.status || update.$set?.status;
-  if (status === "Approved") {
+  const Approve = update.Approve || update.$set?.Approve;
+  if (Approve === true) {
     this.set({ role: "merchant" });
   }
 });

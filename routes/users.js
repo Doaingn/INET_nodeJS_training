@@ -34,7 +34,7 @@ router.get("/", async function (req, res, next) {
     return res.status(500).json({
       status: 500,
       message: error.message,
-      data: null,
+      data: [],
     });
   }
 });
@@ -64,7 +64,7 @@ router.post(
       return res.status(500).json({
         status: 500,
         message: error.message,
-        data: null,
+        data: [],
       });
     }
   },
@@ -85,7 +85,7 @@ router.put("/:id", async function (req, res, next) {
       return res.status(400).json({
         status: 400,
         message: "User not found",
-        data: null,
+        data: [],
       });
     }
 
@@ -99,7 +99,7 @@ router.put("/:id", async function (req, res, next) {
     return res.status(500).json({
       status: 500,
       message: error.message,
-      data: null,
+      data: [],
     });
   }
 });
@@ -109,7 +109,7 @@ router.put("/:id/approve", async function (req, res, next) {
     let { id } = req.params;
     let user = await userSchema.findByIdAndUpdate(
       id,
-      { role: "merchant", status: "Approved" },
+      { role: "merchant", Approve: true },
       { new: true },
     );
 
@@ -117,7 +117,7 @@ router.put("/:id/approve", async function (req, res, next) {
       return res.status(400).json({
         status: 400,
         message: "User not found",
-        data: null,
+        data: [],
       });
     }
 
@@ -131,7 +131,7 @@ router.put("/:id/approve", async function (req, res, next) {
     return res.status(500).json({
       status: 500,
       message: error.message,
-      data: null,
+      data: [],
     });
   }
 });
@@ -145,7 +145,7 @@ router.delete("/:id", async function (req, res, next) {
       return res.status(400).json({
         status: 400,
         message: "User not found",
-        data: null,
+        data: [],
       });
     }
 
@@ -159,7 +159,7 @@ router.delete("/:id", async function (req, res, next) {
     return res.status(500).json({
       status: 500,
       message: error.message,
-      data: null,
+      data: [],
     });
   }
 });

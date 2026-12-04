@@ -2,8 +2,10 @@ var express = require("express");
 var router = express.Router();
 var productSchema = require("../models/products.model.js");
 var orderSchema = require("../models/orders.model.js");
+var { requireApproved } = require("../middleware/token.middleware.js");
+var userSchema = require("../models/users.model.js");
 
-router.get("/", async function (req, res, next) {
+router.get("/", requireApproved, async function (req, res, next) {
   try {
     let products = await productSchema.find({ merchantId: req.auth.id });
 
@@ -17,21 +19,24 @@ router.get("/", async function (req, res, next) {
     return res.status(500).json({
       status: 500,
       message: error.message,
-      data: null,
+      data: [],
     });
   }
 });
 
-router.get("/:id", async function (req, res, next) {
+router.get("/:id", requireApproved, async function (req, res, next) {
   try {
     const { id } = req.params;
-    let product = await productSchema.findById(id);
+    let product = await productSchema.findOne({
+      _id: id,
+      merchantId: req.auth.id,
+    });
 
     if (!product) {
       return res.status(400).json({
         status: 400,
         message: "Product not found",
-        data: null,
+        data: [],
       });
     }
 
@@ -45,19 +50,30 @@ router.get("/:id", async function (req, res, next) {
     return res.status(500).json({
       status: 500,
       message: error.message,
-      data: null,
+      data: [],
     });
   }
 });
 
-router.post("/", async function (req, res, next) {
+router.post("/", requireApproved, async function (req, res, next) {
   try {
-    let { name, stock, merchantname } = req.body;
+    let { name, stock } = req.body;
+
+    const user = await userSchema.findById(req.auth.id);
+    if (!user) {
+      return res.status(404).json({
+        status: 404,
+        message: "User not found",
+        data: [],
+      });
+    }
+
+    let merchantname = user.merchantname;
 
     let product = new productSchema({
       name: name,
       stock: stock,
-      merchantname: merchantname || req.auth.username,
+      merchantname: merchantname,
       merchantId: req.auth.id,
     });
 
@@ -72,18 +88,18 @@ router.post("/", async function (req, res, next) {
     return res.status(500).json({
       status: 500,
       message: error.message,
-      data: null,
+      data: [],
     });
   }
 });
 
-router.put("/:id", async function (req, res, next) {
+router.put("/:id", requireApproved, async function (req, res, next) {
   try {
     let { name, stock } = req.body;
 
     let { id } = req.params;
-    let product = await productSchema.findByIdAndUpdate(
-      id,
+    let product = await productSchema.findOneAndUpdate(
+      { _id: id, merchantId: req.auth.id },
       { name, stock },
       { new: true },
     );
@@ -92,7 +108,7 @@ router.put("/:id", async function (req, res, next) {
       return res.status(400).json({
         status: 400,
         message: "Product not found",
-        data: null,
+        data: [],
       });
     }
 
@@ -106,21 +122,24 @@ router.put("/:id", async function (req, res, next) {
     return res.status(500).json({
       status: 500,
       message: error.message,
-      data: null,
+      data: [],
     });
   }
 });
 
-router.delete("/:id", async function (req, res, next) {
+router.delete("/:id", requireApproved, async function (req, res, next) {
   try {
     let { id } = req.params;
-    let product = await productSchema.findByIdAndDelete(id);
+    let product = await productSchema.findOneAndDelete({
+      _id: id,
+      merchantId: req.auth.id,
+    });
 
     if (!product) {
       return res.status(400).json({
         status: 400,
         message: "Product not found",
-        data: null,
+        data: [],
       });
     }
 
@@ -134,12 +153,12 @@ router.delete("/:id", async function (req, res, next) {
     return res.status(500).json({
       status: 500,
       message: error.message,
-      data: null,
+      data: [],
     });
   }
 });
 
-router.get("/:id/orders", async function (req, res, next) {
+router.get("/:id/orders", requireApproved, async function (req, res, next) {
   try {
     const { id } = req.params;
     const orders = await orderSchema.find({
@@ -157,7 +176,7 @@ router.get("/:id/orders", async function (req, res, next) {
     return res.status(500).json({
       status: 500,
       message: error.message,
-      data: null,
+      data: [],
     });
   }
 });
@@ -172,16 +191,20 @@ router.post("/:id/orders", async function (req, res, next) {
       return res.status(400).json({
         status: 400,
         message: "Quantity must be at least 1",
-        data: null,
+        data: [],
       });
     }
 
-    const product = await productSchema.findById(id);
+    const product = await productSchema.findOne({
+      _id: id,
+      merchantId: req.auth.id,
+    });
+
     if (!product) {
       return res.status(400).json({
         status: 400,
         message: "Product not found",
-        data: null,
+        data: [],
       });
     }
 
@@ -189,7 +212,7 @@ router.post("/:id/orders", async function (req, res, next) {
       return res.status(400).json({
         status: 400,
         message: `Insufficient for ${product.name} (${product.stock} in stock). You order ${quantity}`,
-        data: null,
+        data: [],
       });
     }
 
@@ -216,7 +239,7 @@ router.post("/:id/orders", async function (req, res, next) {
     return res.status(500).json({
       status: 500,
       message: error.message,
-      data: null,
+      data: [],
     });
   }
 });
