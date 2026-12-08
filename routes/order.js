@@ -39,7 +39,7 @@ router.delete("/:id/cancel", requireApproved, async function (req, res, next) {
       return res.status(400).json({
         status: 400,
         message: "Order not found",
-        data: null,
+        data: [],
       });
     }
 
@@ -57,7 +57,7 @@ router.delete("/:id/cancel", requireApproved, async function (req, res, next) {
     return res.status(500).json({
       status: 500,
       message: error.message,
-      data: null,
+      data: [],
     });
   }
 });

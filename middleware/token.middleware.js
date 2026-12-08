@@ -6,7 +6,7 @@ const verifyToken = (req, res, next) => {
     if (!authHeader) {
       return res.status(401).json({
         status: 401,
-        message: "You don't have a permission",
+        message: "You haven't logged in yet!",
         data: [],
       });
     }

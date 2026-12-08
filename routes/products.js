@@ -46,7 +46,14 @@ router.get("/trash", requireApproved, async function (req, res) {
       message: "success",
       data: products,
     });
-  } catch (error) {}
+  } catch (error) {
+    console.log(error);
+    return res.status(500).json({
+      status: 500,
+      message: error.message,
+      data: [],
+    });
+  }
 });
 
 router.get("/:id", requireApproved, async function (req, res, next) {
@@ -86,8 +93,8 @@ router.post("/", requireApproved, async function (req, res, next) {
 
     const user = await userSchema.findById(req.auth.id);
     if (!user) {
-      return res.status(404).json({
-        status: 404,
+      return res.status(400).json({
+        status: 400,
         message: "User not found",
         data: [],
       });
@@ -188,7 +195,7 @@ router.delete("/:id", requireApproved, async function (req, res, next) {
 router.delete("/:id/delete", requireApproved, async function (req, res, next) {
   try {
     let { id } = req.params;
-    let product = await productSchema.findByIdAndDelete({
+    let product = await productSchema.findOneAndDelete({
       _id: id,
       merchantId: req.auth.id,
     });
@@ -219,7 +226,7 @@ router.delete("/:id/delete", requireApproved, async function (req, res, next) {
 router.put("/:id/restore", requireApproved, async function (req, res, next) {
   try {
     let { id } = req.params;
-    let product = await productSchema.findByIdAndUpdate(
+    let product = await productSchema.findOneAndUpdate(
       {
         _id: id,
         merchantId: req.auth.id,
@@ -238,7 +245,7 @@ router.put("/:id/restore", requireApproved, async function (req, res, next) {
 
     return res.status(200).json({
       status: 200,
-      message: "Product deleted successfully",
+      message: "Product restored successfully",
       data: product,
     });
   } catch (error) {
@@ -288,10 +295,7 @@ router.post("/:id/orders", async function (req, res, next) {
       });
     }
 
-    const product = await productSchema.findOne({
-      _id: id,
-      merchantId: req.auth.id,
-    });
+    const product = await productSchema.findOne({ _id: id });
 
     if (!product) {
       return res.status(400).json({
