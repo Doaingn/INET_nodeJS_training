@@ -7,7 +7,10 @@ var userSchema = require("../models/users.model.js");
 
 router.get("/", requireApproved, async function (req, res, next) {
   try {
-    let products = await productSchema.find({ merchantId: req.auth.id });
+    let products = await productSchema.find({
+      merchantId: req.auth.id,
+      isDeleted: false,
+    });
 
     return res.status(200).json({
       status: 200,
@@ -22,6 +25,28 @@ router.get("/", requireApproved, async function (req, res, next) {
       data: [],
     });
   }
+});
+
+router.get("/trash", requireApproved, async function (req, res) {
+  try {
+    let products = await productSchema.find({
+      merchantId: req.auth.id,
+      isDeleted: true,
+    });
+
+    if (!products) {
+      return res.status(400).json({
+        status: 400,
+        message: "Product not found",
+        data: [],
+      });
+    }
+    return res.status(200).json({
+      status: 200,
+      message: "success",
+      data: products,
+    });
+  } catch (error) {}
 });
 
 router.get("/:id", requireApproved, async function (req, res, next) {
@@ -57,7 +82,7 @@ router.get("/:id", requireApproved, async function (req, res, next) {
 
 router.post("/", requireApproved, async function (req, res, next) {
   try {
-    let { name, stock } = req.body;
+    let { name, stock, price } = req.body;
 
     const user = await userSchema.findById(req.auth.id);
     if (!user) {
@@ -72,6 +97,7 @@ router.post("/", requireApproved, async function (req, res, next) {
 
     let product = new productSchema({
       name: name,
+      price: price,
       stock: stock,
       merchantname: merchantname,
       merchantId: req.auth.id,
@@ -95,12 +121,12 @@ router.post("/", requireApproved, async function (req, res, next) {
 
 router.put("/:id", requireApproved, async function (req, res, next) {
   try {
-    let { name, stock } = req.body;
+    let { name, price, stock } = req.body;
 
     let { id } = req.params;
     let product = await productSchema.findOneAndUpdate(
       { _id: id, merchantId: req.auth.id },
-      { name, stock },
+      { name, price, stock },
       { new: true },
     );
 
@@ -130,10 +156,77 @@ router.put("/:id", requireApproved, async function (req, res, next) {
 router.delete("/:id", requireApproved, async function (req, res, next) {
   try {
     let { id } = req.params;
-    let product = await productSchema.findOneAndDelete({
+    let product = await productSchema.findByIdAndUpdate(
+      id,
+      { isDeleted: true, deletedAt: new Date() },
+      { new: true },
+    );
+
+    if (!product) {
+      return res.status(400).json({
+        status: 400,
+        message: "Product not found",
+        data: [],
+      });
+    }
+
+    return res.status(200).json({
+      status: 200,
+      message: "Product deleted successfully",
+      data: product,
+    });
+  } catch (error) {
+    console.log(error);
+    return res.status(500).json({
+      status: 500,
+      message: error.message,
+      data: [],
+    });
+  }
+});
+
+router.delete("/:id/delete", requireApproved, async function (req, res, next) {
+  try {
+    let { id } = req.params;
+    let product = await productSchema.findByIdAndDelete({
       _id: id,
       merchantId: req.auth.id,
     });
+
+    if (!product) {
+      return res.status(400).json({
+        status: 400,
+        message: "Product not found",
+        data: [],
+      });
+    }
+
+    return res.status(200).json({
+      status: 200,
+      message: "Product deleted successfully",
+      data: product,
+    });
+  } catch (error) {
+    console.log(error);
+    return res.status(500).json({
+      status: 500,
+      message: error.message,
+      data: [],
+    });
+  }
+});
+
+router.put("/:id/restore", requireApproved, async function (req, res, next) {
+  try {
+    let { id } = req.params;
+    let product = await productSchema.findByIdAndUpdate(
+      {
+        _id: id,
+        merchantId: req.auth.id,
+      },
+      { isDeleted: false, deletedAt: null },
+      { new: true },
+    );
 
     if (!product) {
       return res.status(400).json({
@@ -216,16 +309,20 @@ router.post("/:id/orders", async function (req, res, next) {
       });
     }
 
+    const total = quantity * product.price;
+
     product.stock = product.stock - quantity;
     await product.save();
 
     const order = new orderSchema({
       productId: product._id,
-      productName: product.name,
       merchantId: product.merchantId,
+      productName: product.name,
       merchantname: product.merchantname,
       user: user,
+      price: product.price,
       quantity: quantity,
+      total: total,
     });
     await order.save();
 

@@ -3,10 +3,13 @@ const { Schema } = mongoose;
 
 const productSchema = new Schema(
   {
+    merchantId: { type: String, ref: "users" },
     name: { type: String },
+    price: { type: Number },
     stock: { type: Number },
     merchantname: { type: String },
-    merchantId: { type: String, ref: "users" },
+    isDeleted: { type: Boolean, default: false },
+    deletedAt: { type: Date, default: null },
   },
   {
     timestamps: true,
