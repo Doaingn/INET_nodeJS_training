@@ -109,7 +109,7 @@ router.put("/:id/approve", async function (req, res, next) {
     let { id } = req.params;
     let user = await userSchema.findByIdAndUpdate(
       id,
-      { role: "merchant", Approve: true },
+      { role: "merchant", isApprove: true },
       { new: true },
     );
 

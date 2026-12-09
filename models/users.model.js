@@ -7,7 +7,7 @@ const userSchema = new Schema(
     password: { type: String },
     merchantname: { type: String, default: null },
     role: { type: String, enum: ["merchant", "user"], default: "user" },
-    Approve: {
+    isApprove: {
       type: Boolean,
       default: false,
     },
@@ -18,15 +18,15 @@ const userSchema = new Schema(
 );
 
 userSchema.pre("save", function () {
-  if (this.Approve === true) {
+  if (this.isApprove === true) {
     this.role = "merchant";
   }
 });
 
 userSchema.pre("findOneAndUpdate", function () {
   const update = this.getUpdate();
-  const Approve = update.Approve || update.$set?.Approve;
-  if (Approve === true) {
+  const isApprove = update.isApprove || update.$set?.isApprove;
+  if (isApprove === true) {
     this.set({ role: "merchant" });
   }
 });

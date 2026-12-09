@@ -63,22 +63,12 @@ router.post("/login", async function (req, res, next) {
       });
     }
 
-    const userApprove = user.Approve;
-
-    if (userApprove !== true) {
-      return res.status(401).json({
-        status: 401,
-        message: "ํYou have not been approved yet!",
-        data: [],
-      });
-    }
-
     const token = jwt.sign(
       {
         id: user._id,
         username: user.username,
         role: user.role,
-        Approve: user.Approve,
+        isApprove: user.isApprove,
       },
       process.env.JWT_SECRET || "1234",
       { expiresIn: "1d" },

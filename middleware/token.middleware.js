@@ -29,7 +29,7 @@ const verifyToken = (req, res, next) => {
 
 const requireApproved = (req, res, next) => {
   verifyToken(req, res, () => {
-    if (req.auth.Approve !== true) {
+    if (req.auth.isApprove !== true) {
       return res.status(401).json({
         status: 401,
         message: "You don't have a permission",
