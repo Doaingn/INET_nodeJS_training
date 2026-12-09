@@ -3,17 +3,21 @@ const jwt = require("jsonwebtoken");
 const verifyToken = (req, res, next) => {
   try {
     const authHeader = req.headers.authorization;
-    if (!authHeader) {
+    let token = req.cookies?.token;
+
+    if (!token && authHeader) {
+      token = authHeader.startsWith("Bearer ")
+        ? authHeader.split(" ")[1]
+        : authHeader;
+    }
+
+    if (!token) {
       return res.status(401).json({
         status: 401,
         message: "You haven't logged in yet!",
         data: [],
       });
     }
-
-    const token = authHeader.startsWith("Bearer ")
-      ? authHeader.split(" ")[1]
-      : authHeader;
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET || "1234");
     req.auth = decoded;

@@ -81,8 +81,13 @@ router.post("/login", async function (req, res, next) {
         isApprove: user.isApprove,
       },
       process.env.JWT_SECRET || "1234",
-      { expiresIn: "1d" },
+      { expiresIn: "1h" },
     );
+
+    res.cookie("token", token, {
+      httpOnly: true,
+      maxAge: 60 * 60 * 1000,
+    });
 
     return res.status(200).json({
       status: 200,

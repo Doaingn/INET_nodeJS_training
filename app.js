@@ -36,7 +36,7 @@ var { verifyToken, requireApproved } = require("./middleware/token.middleware");
 v1.use("/", authenRouter);
 v1.use("/users", usersRouter);
 v1.use("/products", verifyToken, productsRouter);
-v1.use("/orders", requireApproved, orderRouter);
+v1.use("/orders", orderRouter);
 
 app.use(function (req, res, next) {
   next(createError(404));

@@ -4,6 +4,32 @@ var productSchema = require("../models/products.model.js");
 var orderSchema = require("../models/orders.model.js");
 var { requireApproved } = require("../middleware/token.middleware.js");
 var userSchema = require("../models/users.model.js");
+const multer = require("multer");
+const crypto = require("crypto");
+const fs = require("fs");
+const path = require("path");
+
+const storage = multer.diskStorage({
+  destination: function (req, file, cb) {
+    cb(null, "./public/images");
+  },
+  filename: function (req, file, cb) {
+    crypto.randomBytes(16, function (err, raw) {
+      if (err) return cb(err);
+      cb(null, new Date().getTime() + "_" + file.originalname);
+    });
+  },
+});
+
+const upload = multer({ storage: storage });
+
+const deleteImageFile = (imagePath) => {
+  if (!imagePath) return;
+  const fullPath = path.join(__dirname, "../public", imagePath);
+  if (fs.existsSync(fullPath)) {
+    fs.unlinkSync(fullPath);
+  }
+};
 
 router.get("/", requireApproved, async function (req, res, next) {
   try {
@@ -87,78 +113,106 @@ router.get("/:id", requireApproved, async function (req, res, next) {
   }
 });
 
-router.post("/", requireApproved, async function (req, res, next) {
-  try {
-    let { name, stock, price } = req.body;
+router.post(
+  "/",
+  requireApproved,
+  upload.single("image"),
+  async function (req, res, next) {
+    try {
+      let { name, stock, price } = req.body;
 
-    const user = await userSchema.findById(req.auth.id);
-    if (!user) {
-      return res.status(400).json({
-        status: 400,
-        message: "User not found",
+      const user = await userSchema.findById(req.auth.id);
+      if (!user) {
+        if (req.file) {
+          deleteImageFile("/images/" + req.file.filename);
+        }
+        return res.status(400).json({
+          status: 400,
+          message: "User not found",
+          data: [],
+        });
+      }
+
+      let merchantname = user.merchantname;
+
+      let product = new productSchema({
+        name: name,
+        price: price,
+        stock: stock,
+        image: req.file ? "/images/" + req.file.filename : null,
+        merchantname: merchantname,
+        merchantId: req.auth.id,
+      });
+
+      await product.save();
+      return res.status(201).json({
+        status: 201,
+        message: "Product created Successfully!",
+        data: product,
+      });
+    } catch (error) {
+      console.log(error);
+      return res.status(500).json({
+        status: 500,
+        message: error.message,
         data: [],
       });
     }
+  },
+);
 
-    let merchantname = user.merchantname;
+router.put(
+  "/:id",
+  requireApproved,
+  upload.single("image"),
+  async function (req, res, next) {
+    try {
+      let { name, price, stock } = req.body;
+      let { id } = req.params;
 
-    let product = new productSchema({
-      name: name,
-      price: price,
-      stock: stock,
-      merchantname: merchantname,
-      merchantId: req.auth.id,
-    });
+      const existingProduct = await productSchema.findOne({
+        _id: id,
+        merchantId: req.auth.id,
+      });
 
-    await product.save();
-    return res.status(201).json({
-      status: 201,
-      message: "Product created Successfully!",
-      data: product,
-    });
-  } catch (error) {
-    console.log(error);
-    return res.status(500).json({
-      status: 500,
-      message: error.message,
-      data: [],
-    });
-  }
-});
+      if (!existingProduct) {
+        if (req.file) {
+          deleteImageFile("/images/" + req.file.filename);
+        }
+        return res.status(400).json({
+          status: 400,
+          message: "Product not found",
+          data: [],
+        });
+      }
 
-router.put("/:id", requireApproved, async function (req, res, next) {
-  try {
-    let { name, price, stock } = req.body;
+      let updateData = { name, price, stock };
+      if (req.file) {
+        deleteImageFile(existingProduct.image);
+        updateData.image = "/images/" + req.file.filename;
+      }
 
-    let { id } = req.params;
-    let product = await productSchema.findOneAndUpdate(
-      { _id: id, merchantId: req.auth.id },
-      { name, price, stock },
-      { new: true },
-    );
+      let product = await productSchema.findOneAndUpdate(
+        { _id: id, merchantId: req.auth.id },
+        updateData,
+        { new: true },
+      );
 
-    if (!product) {
-      return res.status(400).json({
-        status: 400,
-        message: "Product not found",
+      return res.status(200).json({
+        status: 200,
+        message: "Updated Successfully!",
+        data: product,
+      });
+    } catch (error) {
+      console.log(error);
+      return res.status(500).json({
+        status: 500,
+        message: error.message,
         data: [],
       });
     }
-
-    return res.status(200).json({
-      status: 200,
-      message: "Updated Successfully!",
-      data: product,
-    });
-  } catch (error) {
-    console.log(error);
-    return res.status(500).json({
-      status: 500,
-      message: error.message,
-      data: [],
-    });
-  }
-});
+  },
+);
 
 router.delete("/:id", requireApproved, async function (req, res, next) {
   try {
@@ -208,6 +262,8 @@ router.delete("/:id/delete", requireApproved, async function (req, res, next) {
       });
     }
 
+    deleteImageFile(product.image);
+
     return res.status(200).json({
       status: 200,
       message: "Product deleted successfully",
@@ -242,6 +298,8 @@ router.put("/:id/restore", requireApproved, async function (req, res, next) {
         data: [],
       });
     }
+
+    deleteImageFile(product.image);
 
     return res.status(200).json({
       status: 200,

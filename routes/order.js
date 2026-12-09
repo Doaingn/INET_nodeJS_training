@@ -4,8 +4,8 @@ var orderSchema = require("../models/orders.model.js");
 var productSchema = require("../models/products.model.js");
 var tokenMiddleware = require("../middleware/token.middleware");
 var { requireApproved } = require("../middleware/token.middleware.js");
-
-router.get("/", tokenMiddleware, async function (req, res, next) {
+//tokenMiddleware
+router.get("/", async function (req, res, next) {
   try {
     let orders = await orderSchema
       .find({ merchantId: req.auth.id })

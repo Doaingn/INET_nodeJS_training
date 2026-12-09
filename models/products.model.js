@@ -7,6 +7,7 @@ const productSchema = new Schema(
     name: { type: String },
     price: { type: Number },
     stock: { type: Number },
+    image: { type: String, default: null },
     merchantname: { type: String },
     isDeleted: { type: Boolean, default: false },
     deletedAt: { type: Date, default: null },
